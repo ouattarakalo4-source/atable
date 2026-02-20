@@ -1,0 +1,63 @@
+<html>
+<head>
+    <title>Test WebSocket Cuisine</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #1e1e2e; color: #cdd6f4; }
+        .message { padding: 10px; margin: 5px 0; background: #313244; border-radius: 5px; }
+        .new-order { border-left: 4px solid #a6e3a1; }
+        .status-update { border-left: 4px solid #f9e2af; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🍳 Test WebSocket Cuisine</h1>
+    <button onclick='connect()'>Se connecter</button>
+    <button onclick='disconnect()'>Se déconnecter</button>
+    <div id='status'>Non connecté</div>
+    <hr>
+    <h2>Messages reçus :</h2>
+    <div id='messages'></div>
+
+    <script>
+        let ws = null;
+
+        function connect() {
+            ws = new WebSocket('ws://localhost:8000/ws/kitchen');
+
+            ws.onopen = () => {
+                document.getElementById('status').innerHTML = '✅ Connecté à la cuisine';
+                document.getElementById('status').style.color = '#a6e3a1';
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                const messagesDiv = document.getElementById('messages');
+
+                const msgDiv = document.createElement('div');
+                msgDiv.className = 'message ' + (data.type === 'new_order' ? 'new-order' : 'status-update');
+                msgDiv.innerHTML = `
+                    <strong>${data.type}</strong><br>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+
+                messagesDiv.insertBefore(msgDiv, messagesDiv.firstChild);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+
+            ws.onclose = () => {
+                document.getElementById('status').innerHTML = '❌ Déconnecté';
+                document.getElementById('status').style.color = '#f38ba8';
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+            }
+        }
+    </script>
+</body>
+</html>
